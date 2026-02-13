@@ -1,0 +1,216 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For My Babu ❤️</title>
+    <style>
+        :root {
+            --pink: #ff4d6d;
+            --dark: #1a0005;
+        }
+
+        body {
+            margin: 0;
+            background: var(--dark);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            text-align: center;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        .screen { display: none; height: 100vh; flex-direction: column; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+        .active { display: flex; animation: fadeIn 0.5s ease-in; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Final Question Layout */
+        .big-heart { font-size: 80px; animation: pulse 1s infinite; margin-bottom: 20px;}
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        .btn-wrap {
+            position: relative;
+            width: 100%;
+            height: 150px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button {
+            padding: 15px 40px;
+            background: var(--pink);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 77, 109, 0.4);
+            transition: transform 0.2s;
+            z-index: 10;
+        }
+
+        #noBtn {
+            background: #444;
+            position: absolute;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            z-index: 100;
+        }
+
+        /* Game 1: Catch Hearts */
+        #game-canvas {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid var(--pink);
+            border-radius: 20px;
+            cursor: crosshair;
+            margin: 20px;
+            max-width: 95%;
+        }
+
+        /* Game 2: Card Flip */
+        .card-container { display: flex; gap: 10px; margin-top: 30px; }
+        .card {
+            width: 70px;
+            height: 100px;
+            background: var(--pink);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+            position: relative;
+        }
+        .card.flipped { transform: rotateY(180deg); background: white; color: var(--pink); }
+        .card-back { position: absolute; backface-visibility: hidden; }
+        .card-front { transform: rotateY(180deg); backface-visibility: hidden; font-size: 0.9rem; font-weight: bold; }
+
+        .confetti { position: fixed; top: -10px; animation: fall linear forwards; pointer-events: none;}
+        @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="screen1" class="screen active">
+        <div class="big-heart">❤️</div>
+        <h1 style="font-size: 2.5rem;">Will You Be My Valentine?</h1>
+        <div class="btn-wrap">
+            <button id="yesBtn" onclick="startGames()">YES! 💖</button>
+            <button id="noBtn" onmouseover="moveNo()" ontouchstart="moveNo()">No 😢</button>
+        </div>
+    </div>
+
+    <div id="screen2" class="screen">
+        <h1 style="color: var(--pink);">Yay! Catch My Heart!</h1>
+        <div style="font-size: 1.5rem; margin-bottom: 10px;">
+            Score: <span id="score">0</span> / 5
+        </div>
+        <canvas id="game-canvas"></canvas>
+    </div>
+
+    <div id="screen3" class="screen">
+        <h1>You're Quick! 🌹</h1>
+        <p>Now, flip the cards for a final secret...</p>
+        <div class="card-container">
+            <div class="card" onclick="flipCard(this)"><div class="card-back">❓</div><div class="card-front">I</div></div>
+            <div class="card" onclick="flipCard(this)"><div class="card-back">❓</div><div class="card-front">LOVE</div></div>
+            <div class="card" onclick="flipCard(this)"><div class="card-back">❓</div><div class="card-front">YOU</div></div>
+        </div>
+    </div>
+
+    <div id="screen4" class="screen">
+        <h1 style="font-size: 3rem; color: var(--pink);">YAYYY! 🥰💍</h1>
+        <h2>I love you forever, Babu!</h2>
+        <p>You've made me the happiest person ever.</p>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        let score = 0, hearts = [], gameActive = false;
+
+        // --- DODGE LOGIC ---
+        function moveNo() {
+            const noBtn = document.getElementById('noBtn');
+            const x = Math.random() * (window.innerWidth - noBtn.offsetWidth);
+            const y = Math.random() * (window.innerHeight - noBtn.offsetHeight);
+            noBtn.style.left = x + 'px';
+            noBtn.style.top = y + 'px';
+        }
+
+        // --- START GAMES ---
+        function startGames() {
+            showScreen('screen2');
+            canvas.width = Math.min(window.innerWidth * 0.9, 400);
+            canvas.height = 400;
+            gameActive = true;
+            gameLoop();
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (Math.random() < 0.03) hearts.push({ x: Math.random()*(canvas.width-30), y: -30, speed: Math.random()*2+2 });
+            hearts.forEach((h, i) => {
+                h.y += h.speed;
+                ctx.font = "30px serif";
+                ctx.fillText("❤️", h.x, h.y);
+                if (h.y > canvas.height) hearts.splice(i, 1);
+            });
+            if (score >= 5) { gameActive = false; setTimeout(() => showScreen('screen3'), 500); }
+            requestAnimationFrame(gameLoop);
+        }
+
+        function handleInput(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            const mouseX = clientX - rect.left;
+            const mouseY = clientY - rect.top;
+            hearts.forEach((h, i) => {
+                if (Math.abs(mouseX - h.x) < 40 && Math.abs(mouseY - h.y) < 40) {
+                    hearts.splice(i, 1); score++; document.getElementById('score').innerText = score;
+                }
+            });
+        }
+        canvas.addEventListener('mousedown', handleInput);
+        canvas.addEventListener('touchstart', handleInput);
+
+        // --- CARD FLIP ---
+        let flipped = 0;
+        function flipCard(el) {
+            if (!el.classList.contains('flipped')) {
+                el.classList.add('flipped');
+                flipped++;
+                if (flipped === 3) {
+                    setTimeout(() => {
+                        showScreen('screen4');
+                        setInterval(createConfetti, 150);
+                    }, 1200);
+                }
+            }
+        }
+
+        function createConfetti() {
+            const c = document.createElement('div');
+            c.className = 'confetti';
+            c.innerHTML = ['❤️','🌸','✨','💖'][Math.floor(Math.random()*4)];
+            c.style.left = Math.random()*100+'vw';
+            c.style.fontSize = Math.random()*20+10+'px';
+            c.style.animationDuration = Math.random()*3+2+'s';
+            document.body.appendChild(c);
+            setTimeout(() => c.remove(), 4000);
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+    </script>
+</body>
+</html>
